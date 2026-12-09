@@ -1,7 +1,7 @@
 
-# Charger les paramètres appris
-def load_thetas():
 
+# Charger les paramètres
+def load_thetas():
     try:
         with open("thetas.txt", "r") as file:
             theta0 = float(file.readline())
@@ -14,31 +14,30 @@ def load_thetas():
         return None, None
 
 
-# Estimer le prix d'une voiture
-def estimate_price(km, theta0, theta1):
+# Calculer le prix estimé
+def estimate_price(mileage, theta0, theta1):
 
-    # Utiliser la même normalisation que pendant l'entraînement
-    normalized_km = km / 100000
-
-    # Calculer le prix estimé
-    return theta0 + theta1 * normalized_km
+    # Formule demandée dans le sujet
+    return theta0 + theta1 * mileage
 
 
 # Programme principal
 if __name__ == "__main__":
 
+    # Charger les paramètres
     theta0, theta1 = load_thetas()
 
     if theta0 is not None:
 
         try:
-            km = float(input("Entrez le kilométrage de la voiture : "))
+            # Demander le kilométrage
+            mileage = float(input("Entrez le kilométrage de la voiture : "))
 
-            if km < 0:
+            if mileage < 0:
                 print("Le kilométrage doit être positif.")
-
             else:
-                price = estimate_price(km, theta0, theta1)
+                # Calculer le prix
+                price = estimate_price(mileage, theta0, theta1)
 
                 print("Prix estimé :", round(price, 2), "€")
 

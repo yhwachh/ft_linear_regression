@@ -17,15 +17,14 @@ def load_data(filename):
     return km, prices
 
 
-# Normaliser les kilométrages
-def normalize_km(km):
-    return [value / 100000 for value in km]
-
-
 # Entraîner le modèle avec la descente de gradient
 def train_model(km, prices, learning_rate, iterations):
 
+    # Nombre de voitures
     m = len(km)
+
+    # Mettre les kilomètres à une échelle plus petite
+    x = [value / 100000 for value in km]
 
     # Initialiser les paramètres
     theta0 = 0.0
@@ -37,14 +36,17 @@ def train_model(km, prices, learning_rate, iterations):
         gradient0 = 0.0
         gradient1 = 0.0
 
-        # Calculer les erreurs
+        # Calculer les gradients
         for i in range(m):
 
-            estimate = theta0 + theta1 * km[i]
+            # Calculer le prix estimé
+            estimate = theta0 + theta1 * x[i]
+
+            # Calculer l'erreur
             error = estimate - prices[i]
 
             gradient0 += error
-            gradient1 += error * km[i]
+            gradient1 += error * x[i]
 
         # Calculer les corrections
         tmp_theta0 = learning_rate * gradient0 / m
@@ -53,6 +55,9 @@ def train_model(km, prices, learning_rate, iterations):
         # Mettre à jour les paramètres
         theta0 -= tmp_theta0
         theta1 -= tmp_theta1
+
+    # Convertir theta1 pour les kilomètres bruts
+    theta1 = theta1 / 100000
 
     return theta0, theta1
 
@@ -70,22 +75,15 @@ if __name__ == "__main__":
     # Charger les données
     km, prices = load_data("data.csv")
 
-    # Normaliser les kilomètres
-    km = normalize_km(km)
-
-    # Paramètres d'apprentissage
-    learning_rate = 0.01
-    iterations = 10000
-
     # Entraîner le modèle
     theta0, theta1 = train_model(
         km,
         prices,
-        learning_rate,
-        iterations
+        learning_rate=0.5,
+        iterations=7500
     )
 
-    # Sauvegarder les résultats
+    # Sauvegarder les paramètres
     save_thetas(theta0, theta1)
 
     print("Entraînement terminé !")

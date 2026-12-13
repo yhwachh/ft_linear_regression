@@ -2,178 +2,102 @@
 import csv
 
 
-# ============================================================
-# 1. CHARGER LES DONNEES DU FICHIER CSV
-# ============================================================
-
+# On récupère les kilomètres et les prix depuis le fichier data.csv
 def load_data(filename):
 
-    # Deux listes vides pour stocker les données :
-    # km = les kilométrages des voitures
-    # prices = les prix réels des voitures
+    # On va mettre les kilomètres et les prix dans deux listes séparées
     km = []
     prices = []
 
-    # Ouvrir le fichier CSV en mode lecture ("r")
-    # Le mot "with" permet de fermer automatiquement le fichier
+    # On ouvre le fichier pour lire les données
     with open(filename, "r") as file:
-
-        # DictReader lit le CSV sous forme de dictionnaires
-        # Chaque colonne est accessible avec son nom :
-        # row["km"] et row["price"]
         reader = csv.DictReader(file)
 
-        # Parcourir chaque ligne du fichier CSV
+        # On parcourt chaque voiture du fichier
         for row in reader:
-
-            # Récupérer le kilométrage
-            # float() transforme le texte en nombre décimal
-            # append() ajoute la valeur dans la liste km
             km.append(float(row["km"]))
-
-            # Récupérer le prix réel de la voiture
-            # Le stocker dans la liste prices
             prices.append(float(row["price"]))
 
-    # Retourner les deux listes pour les utiliser ailleurs
+    # On renvoie les deux listes pour pouvoir les utiliser pendant l'entraînement
     return km, prices
 
 
-# ============================================================
-# 2. ENTRAINER LE MODELE AVEC LA DESCENTE DE GRADIENT
-# ============================================================
-
+# Ici, on apprend au modèle à estimer le prix d'une voiture
 def train_model(km, prices, learning_rate, iterations):
 
-    # len() retourne le nombre de voitures dans notre dataset
-    # m représente le nombre total de données d'entraînement
+    # Nombre de voitures dans notre fichier
     m = len(km)
 
-    # NORMALISATION :
-    # Diviser les kilomètres par 100000 pour réduire leur échelle
-    # Exemple : 240000 devient 2.4
-    # Cela facilite les calculs des gradients et l'apprentissage
+    # Les kilomètres sont assez grands, donc on les réduit
+    # pour faciliter les calculs pendant l'apprentissage
     x = [value / 100000 for value in km]
 
-    # INITIALISATION DES PARAMETRES :
-    # theta0 = ordonnée à l'origine de notre droite
-    # theta1 = pente de notre droite
-    # On commence avec 0 car le modèle ne connaît pas encore
-    # les bons paramètres
+    # Au départ, le modèle ne connaît pas encore la bonne droite
+    # On commence donc avec deux paramètres à zéro
     theta0 = 0.0
     theta1 = 0.0
 
-    # APPRENTISSAGE :
-    # Répéter la descente de gradient plusieurs fois
-    # iterations correspond au nombre de répétitions
-    # "_" signifie qu'on n'a pas besoin du numéro de répétition
+    # On répète l'apprentissage plusieurs fois pour améliorer les paramètres
     for _ in range(iterations):
 
-        # Initialiser les gradients à zéro à chaque itération
-        # Ils vont accumuler les erreurs de toutes les voitures
-        # gradient0 sert à corriger theta0
-        # gradient1 sert à corriger theta1
+        # On remet les erreurs à zéro avant de passer aux voitures
         gradient0 = 0.0
         gradient1 = 0.0
 
-        # PARCOURIR TOUTES LES VOITURES :
-        # range(m) permet de parcourir les m voitures
-        # i représente l'index de la voiture actuelle
+        # On regarde chaque voiture pour voir si notre estimation est correcte
         for i in range(m):
 
-            # CALCULER LE PRIX ESTIME :
-            # Formule de la régression linéaire :
-            # estimate = theta0 + theta1 * x
-            # On utilise le kilométrage normalisé x[i]
+            # Le modèle calcule un prix estimé avec les paramètres actuels
             estimate = theta0 + theta1 * x[i]
 
-            # CALCULER L'ERREUR :
-            # Comparer le prix estimé avec le prix réel
-            # Erreur positive = prix surestimé
-            # Erreur négative = prix sous-estimé
-            # Erreur nulle = prédiction exacte
+            # On compare le prix estimé avec le vrai prix de la voiture
             error = estimate - prices[i]
 
-            # CALCULER LES GRADIENTS :
-
-            # Additionner les erreurs pour calculer
-            # le gradient qui permettra de corriger theta0
+            # On additionne les erreurs pour savoir comment corriger theta0
             gradient0 += error
 
-            # Multiplier chaque erreur par le kilométrage normalisé
-            # Cela permet de calculer le gradient de theta1
-            # car theta1 représente la pente de la droite
+            # Ici, on tient aussi compte du kilométrage
+            # pour savoir comment ajuster la pente de notre droite
             gradient1 += error * x[i]
 
-        # CALCULER LES CORRECTIONS :
-
-        # Calculer la correction de theta0
-        # learning_rate = vitesse d'apprentissage
-        # gradient0 = somme des erreurs
-        # m = nombre de voitures
-        # On divise par m pour obtenir la moyenne
+        # On calcule les corrections à appliquer aux deux paramètres
+        # Le learning_rate contrôle la taille de chaque correction
         tmp_theta0 = learning_rate * gradient0 / m
-
-        # Calculer la correction de theta1
-        # Même principe, mais avec le gradient de theta1
         tmp_theta1 = learning_rate * gradient1 / m
 
-        # METTRE A JOUR LES PARAMETRES :
-
-        # Soustraire la correction à theta0
-        # Cela permet de déplacer progressivement la droite
-        # dans la direction qui réduit l'erreur
+        # On ajuste les paramètres pour essayer de réduire les erreurs
         theta0 -= tmp_theta0
-
-        # Soustraire la correction à theta1
-        # On ajuste ainsi la pente de notre droite
         theta1 -= tmp_theta1
 
-    # REMETTRE THETA1 A L'ECHELLE DES KILOMETRES ORIGINAUX :
-    # Pendant l'apprentissage, les kilomètres ont été divisés
-    # par 100000.
-    # On divise donc theta1 par 100000 pour pouvoir utiliser
-    # directement les kilomètres originaux dans predict.py
+    # On a travaillé avec des kilomètres réduits pendant l'apprentissage.
+    # On remet donc theta1 à l'échelle des kilomètres d'origine
+    # pour pouvoir l'utiliser directement dans predict.py
     theta1 = theta1 / 100000
 
-    # Retourner les paramètres appris par le modèle
+    # On renvoie les deux paramètres appris
     return theta0, theta1
 
 
-# ============================================================
-# 3. SAUVEGARDER LES PARAMETRES DU MODELE
-# ============================================================
-
+# On enregistre les paramètres pour ne pas avoir à refaire l'entraînement
+# à chaque fois qu'on veut estimer un prix
 def save_thetas(theta0, theta1):
 
-    # Ouvrir ou créer thetas.txt en mode écriture ("w")
+    # On crée le fichier thetas.txt (ou on remplace son contenu s'il existe déjà)
     with open("thetas.txt", "w") as file:
 
-        # Transformer theta0 en texte et l'écrire dans le fichier
-        # "\n" permet de passer à la ligne suivante
+        # On enregistre les deux paramètres, chacun sur sa propre ligne
         file.write(str(theta0) + "\n")
-
-        # Transformer theta1 en texte et l'écrire à la ligne suivante
         file.write(str(theta1) + "\n")
 
 
-# ============================================================
-# 4. PROGRAMME PRINCIPAL
-# ============================================================
-
-# Cette condition vérifie que le fichier est exécuté directement
-# et non importé comme un module dans un autre fichier
+# Cette partie se lance uniquement quand on exécute train.py directement
 if __name__ == "__main__":
 
-    # CHARGER LES DONNEES :
-    # Appeler load_data() pour récupérer les kilomètres et les prix
+    # On commence par récupérer les données du fichier CSV
     km, prices = load_data("data.csv")
 
-    # LANCER L'APPRENTISSAGE :
-    # Envoyer les données au modèle
-    # learning_rate = 0.5 : vitesse d'apprentissage
-    # iterations = 7500 : nombre de répétitions
-    # Récupérer les deux paramètres appris
+    # On lance l'apprentissage avec nos paramètres choisis
+    # Ici, on utilise un learning rate de 0.5 et 7500 répétitions
     theta0, theta1 = train_model(
         km,
         prices,
@@ -181,13 +105,12 @@ if __name__ == "__main__":
         iterations=7500
     )
 
-    # SAUVEGARDER LES PARAMETRES :
-    # Enregistrer theta0 et theta1 dans thetas.txt
-    # Pour pouvoir les réutiliser dans predict.py
+    # Une fois l'apprentissage terminé, on sauvegarde les paramètres
     save_thetas(theta0, theta1)
 
-    # AFFICHER LES RESULTATS DE L'APPRENTISSAGE
+    # On affiche les résultats pour vérifier que l'entraînement s'est bien passé
     print("Entraînement terminé !")
     print("Theta0 :", theta0)
     print("Theta1 :", theta1)
+
 
